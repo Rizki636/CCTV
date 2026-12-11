@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CCTV - Pantau</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>👁️ Pantau Rumah</h1>
+
+  <div class="card" id="gate">
+    <label for="pin">PIN</label>
+    <input type="password" id="pin" autocomplete="off">
+    <button class="btn" id="btnLogin">Masuk</button>
+    <div class="note" id="gateMsg"></div>
+  </div>
+
+  <div id="app" class="hide">
+    <div class="card">
+      <div class="kv"><span>Rekaman terakhir masuk</span><b id="hLast">-</b></div>
+      <div class="kv"><span>Live</span><b id="hLive">mati</b></div>
+    </div>
+
+    <div class="tabs">
+      <button id="tabLive" class="on">Live</button>
+      <button id="tabRec">Rekaman</button>
+    </div>
+
+    <div id="paneLive">
+      <div class="vw" id="lvw"><video id="lv" autoplay playsinline muted></video></div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="btnLive">Sambungkan</button>
+        <button class="btn alt" id="btnMute">🔇 Suara</button>
+      </div>
+      <div class="row">
+        <button class="btn alt" id="btnRotLive">⟳ Putar tampilan</button>
+        <button class="btn alt" id="btnFsLive">⛶ Layar penuh</button>
+      </div>
+      <p class="note">Live butuh sinyal bagus. Kalau sinyalmu lemah, pakai tab Rekaman (selisih sekitar satu potongan, biasanya 1-2 menit).</p>
+    </div>
+
+    <div id="paneRec" class="hide">
+      <div class="vw" id="plw"><video id="pl" controls playsinline preload="metadata"></video></div>
+      <button class="btn alt sm" id="btnRotRec" style="margin-top:6px">⟳ Putar tampilan</button>
+      <div class="note" id="plInfo" style="margin:6px 0">Pilih rekaman di bawah.</div>
+      <div class="row">
+        <div><select id="dateSel"></select></div>
+        <div><button class="btn alt sm" id="btnRefresh" style="width:100%">↻ Muat ulang</button></div>
+      </div>
+      <label style="margin-top:10px"><input type="checkbox" id="autoNext" checked> Lanjut otomatis ke rekaman berikutnya</label>
+      <div class="list" id="list" style="margin-top:6px"></div>
+      <p class="note" id="listNote"></p>
+      <a id="dl" class="btn alt hide" target="_blank" rel="noopener">⬇ Buka / unduh rekaman ini</a>
+    </div>
+
+    <button class="btn alt" id="btnLogout" style="margin-top:16px">Keluar (hapus PIN di hp ini)</button>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="lib/peerjs.min.js"></script>
+<script src="shared.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>

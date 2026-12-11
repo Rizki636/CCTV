@@ -1,0 +1,36 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#0f1216;color:#e8ecf1;font:15px/1.45 Roboto,Arial,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:14px}
+h1{font-size:19px;margin:4px 0 12px}
+h2{font-size:15px;margin:16px 0 8px;color:#9fb0c3;font-weight:600}
+a{color:#6cb6ff}
+.card{background:#181d24;border:1px solid #26303b;border-radius:12px;padding:12px;margin-bottom:12px}
+.btn{display:block;width:100%;padding:13px 14px;border:0;border-radius:10px;background:#2f7de1;color:#fff;font-size:16px;font-weight:600;text-align:center;text-decoration:none;margin:8px 0}
+.btn.alt{background:#2a333e}
+.btn.red{background:#c43c3c}
+.btn.sm{display:inline-block;width:auto;padding:8px 12px;font-size:14px;margin:0}
+.btn[disabled]{opacity:.45}
+input[type=password],input[type=text],select{width:100%;padding:11px;border-radius:8px;border:1px solid #33404d;background:#0f1216;color:#fff;font-size:16px}
+label{display:block;margin:8px 0 3px;color:#9fb0c3;font-size:13px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+video{width:100%;background:#000;border-radius:10px;display:block;max-height:60vh}
+.kv{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #222b34;font-size:14px}
+.kv:last-child{border:0}
+.kv b{color:#cfe0f3;font-weight:500;text-align:right}
+.ok{color:#5fd68a}.warn{color:#ffc65c}.bad{color:#ff7b7b}.dim{color:#7d8c9b}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;background:#26303b}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1;padding:10px;border:0;border-radius:9px;background:#222b34;color:#cfe0f3;font-size:15px}
+.tabs button.on{background:#2f7de1;color:#fff}
+.list{max-height:46vh;overflow:auto;border-radius:10px;border:1px solid #26303b}
+.item{display:flex;justify-content:space-between;padding:11px 12px;border-bottom:1px solid #222b34;background:#141920;font-size:14px}
+.item.on{background:#1f3a5c}
+.item span:last-child{color:#7d8c9b}
+.note{font-size:13px;color:#8fa1b3}
+#blackout{display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:#000;z-index:99}
+#blackout i{position:absolute;right:14px;top:14px;width:7px;height:7px;border-radius:50%;background:#1d5a33}
+#blackout p{position:absolute;bottom:14px;width:100%;text-align:center;color:#222;font-size:12px;margin:0}
+.hide{display:none}
+.vw{position:relative;width:100%;background:#000;border-radius:10px;overflow:hidden}
+.vw video{border-radius:0}
