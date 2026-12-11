@@ -205,19 +205,35 @@
   });
 
 
-  /* ---------- putar tampilan (0/90/180/270) ---------- */
+  /* ---------- putar tampilan (0/90/180/270) + layar penuh ---------- */
+  function isFs(w) { return document.fullscreenElement === w || document.webkitFullscreenElement === w; }
+  function fitCover() { return !!$('fitCover').checked; }
+
   function applyRot(video, deg) {
     var w = video.parentNode, W = w.clientWidth;
-    var r = (video.videoWidth && video.videoHeight) ? video.videoWidth / video.videoHeight : 4 / 3;
+    var fit = 'object-fit:' + (fitCover() ? 'cover' : 'contain') + ';';
+    var tf = deg === 180 ? 'rotate(180deg)' : 'none';
+    if (isFs(w)) {
+      w.style.height = '';
+      var FW = w.clientWidth, FH = w.clientHeight;
+      if (deg === 0 || deg === 180) {
+        video.style.cssText = 'position:static;width:' + FW + 'px;height:' + FH + 'px;max-height:none;' + fit + 'transform:' + tf;
+      } else {
+        video.style.cssText = 'position:absolute;left:50%;top:50%;max-height:none;width:' + FH + 'px;height:' + FW + 'px;' + fit + 'transform:translate(-50%,-50%) rotate(' + deg + 'deg)';
+      }
+      return;
+    }
+    var r = (video.videoWidth && video.videoHeight) ? video.videoWidth / video.videoHeight : 16 / 9;
     if (deg === 0 || deg === 180) {
       w.style.height = '';
-      video.style.cssText = 'width:100%;height:auto;position:static;transform:' + (deg ? 'rotate(180deg)' : 'none');
+      video.style.cssText = 'width:100%;height:auto;position:static;transform:' + tf;
       return;
     }
     var H = Math.min(W * r, window.innerHeight * 0.72), vw = H, vh = H / r;
     w.style.height = H + 'px';
     video.style.cssText = 'position:absolute;left:50%;top:50%;max-height:none;width:' + vw + 'px;height:' + vh + 'px;transform:translate(-50%,-50%) rotate(' + deg + 'deg)';
   }
+  var rotFns = [];
   function setupRot(videoId, btnId, key) {
     var vid = $(videoId), deg = parseInt(S.lsGet(key) || '0', 10) || 0;
     function go() { applyRot(vid, deg); }
@@ -225,10 +241,16 @@
     vid.addEventListener('loadedmetadata', go);
     vid.addEventListener('resize', go);
     window.addEventListener('resize', go);
+    rotFns.push(go);
     go();
   }
   setupRot('lv', 'btnRotLive', 'cctv_rot_live');
   setupRot('pl', 'btnRotRec', 'cctv_rot_rec');
+  function allGo() { for (var i = 0; i < rotFns.length; i++) rotFns[i](); setTimeout(function () { for (var j = 0; j < rotFns.length; j++) rotFns[j](); }, 250); }
+  document.addEventListener('fullscreenchange', allGo);
+  document.addEventListener('webkitfullscreenchange', allGo);
+  $('fitCover').checked = S.lsGet('cctv_fit') === '1';
+  $('fitCover').onchange = function () { S.lsSet('cctv_fit', $('fitCover').checked ? '1' : '0'); allGo(); };
 
   $('btnFsLive').onclick = function () {
     var w = $('lvw'), f = w.requestFullscreen || w.webkitRequestFullscreen;
