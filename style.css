@@ -34,3 +34,5 @@ video{width:100%;background:#000;border-radius:10px;display:block;max-height:60v
 .hide{display:none}
 .vw{position:relative;width:100%;background:#000;border-radius:10px;overflow:hidden}
 .vw video{border-radius:0}
+.vw:fullscreen,.vw:-webkit-full-screen{display:flex;align-items:center;justify-content:center;background:#000;border-radius:0;overflow:hidden}
+.vw:fullscreen video,.vw:-webkit-full-screen video{max-height:none}
