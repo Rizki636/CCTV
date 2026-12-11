@@ -4,9 +4,9 @@
   var S = window.CCTV, $ = S.$;
 
   var Q = {
-    hemat:  { w: 320,  h: 240, vb: 150000, ab: 24000 },
-    normal: { w: 640,  h: 480, vb: 350000, ab: 32000 },
-    tajam:  { w: 1280, h: 720, vb: 800000, ab: 48000 }
+    hemat:  { h: 240, vb: 150000, ab: 24000 },
+    normal: { h: 480, vb: 400000, ab: 32000 },
+    tajam:  { h: 720, vb: 800000, ab: 48000 }
   };
   var MAX_UPLOAD = 15000000; // batas aman 15 MB per potongan (Telegram: bot hanya bisa unduh <= 20 MB)
   var MAXQ = 20;             // maksimum potongan yang ditahan di RAM saat internet putus
@@ -58,7 +58,7 @@
     var big = Math.max(qual.w, qual.h), small = Math.min(qual.w, qual.h), ori = $('ori').value;
     var cw = qual.w, ch = qual.h;
     if (ori === 'portrait') { cw = small; ch = big; } else if (ori === 'landscape') { cw = big; ch = small; }
-    var vc = { facingMode: { ideal: 'environment' }, width: { ideal: cw }, height: { ideal: ch }, frameRate: { ideal: 15, max: 20 } };
+    var vc = { facingMode: { ideal: 'environment' }, width: { ideal: cw }, height: { ideal: ch }, aspectRatio: { ideal: cw / ch }, frameRate: { ideal: 15, max: 20 } };
     return gum({ video: vc, audio: wantMic })
       .catch(function (e) { if (wantMic) return gum({ video: vc, audio: false }); throw e; })
       .catch(function () { return gum({ video: true, audio: false }); })
@@ -275,11 +275,12 @@
 
   /* ---------- mulai / berhenti ---------- */
   function saveOpts() {
-    S.lsSet('cctv_seg', $('seg').value); S.lsSet('cctv_qual', $('qual').value); S.lsSet('cctv_mic', $('mic').checked ? '1' : '0'); S.lsSet('cctv_ori', $('ori').value);
+    S.lsSet('cctv_seg', $('seg').value); S.lsSet('cctv_qual', $('qual').value); S.lsSet('cctv_mic', $('mic').checked ? '1' : '0'); S.lsSet('cctv_ori', $('ori').value); S.lsSet('cctv_rat', $('rat').value);
   }
   function loadOpts() {
     var a = S.lsGet('cctv_seg'), b = S.lsGet('cctv_qual'), c = S.lsGet('cctv_mic'), o = S.lsGet('cctv_ori');
     if (o) $('ori').value = o;
+    if (S.lsGet('cctv_rat')) $('rat').value = S.lsGet('cctv_rat');
     if (a) $('seg').value = a; if (b) $('qual').value = b; if (c) $('mic').checked = c === '1';
     $('pin').value = S.getPin();
   }
@@ -289,7 +290,8 @@
     if (!pin) { setMsg('Isi PIN dulu', 'bad'); return; }
     if (!S.hasScriptUrl()) { setMsg('config.js belum diisi URL Apps Script', 'bad'); return; }
     S.setPin(pin); saveOpts();
-    qual = Q[$('qual').value] || Q.normal;
+    var qq = Q[$('qual').value] || Q.normal, rat = parseFloat($('rat').value) || 1.7778;
+    qual = { w: Math.round(qq.h * rat / 2) * 2, h: qq.h, vb: qq.vb, ab: qq.ab };
     var wantSeg = parseInt($('seg').value, 10) * 1000;
     var maxSeg = Math.floor(MAX_UPLOAD / ((qual.vb + qual.ab) / 8)) * 1000;
     segMs = Math.min(wantSeg, maxSeg);
