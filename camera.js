@@ -16,6 +16,10 @@
   var queue = [], busy = false, sent = 0, fails = 0, dropped = 0, lastSent = 0, retryMs = 5000;
   var mode = 'langsung', proxyWins = 0;
   var peer = null, viewers = {}, peerTimer = null, wl = null;
+  var camId = S.lsGet('cctv_camid');
+  if (!camId) { camId = 'c' + Math.random().toString(36).slice(2, 7); S.lsSet('cctv_camid', camId); }
+  var camName = 'Kamera 1', baseSegMs = 60000;
+  var viewerUrl = location.href.replace(/camera\.html.*$/, 'viewer.html');
 
   /* ---------- UI helpers ---------- */
   function setState(t, cls) { var e = $('sState'); e.textContent = t; e.className = cls || ''; }
@@ -54,14 +58,21 @@
   }
 
   function openCamera() {
-    var wantMic = $('mic').checked;
+    var wantMic = $('mic').checked, face = $('face').value;
     var big = Math.max(qual.w, qual.h), small = Math.min(qual.w, qual.h), ori = $('ori').value;
     var cw = qual.w, ch = qual.h;
     if (ori === 'portrait') { cw = small; ch = big; } else if (ori === 'landscape') { cw = big; ch = small; }
-    var vc = { facingMode: { ideal: 'environment' }, width: { ideal: cw }, height: { ideal: ch }, aspectRatio: { ideal: cw / ch }, frameRate: { ideal: 15, max: 20 } };
-    return gum({ video: vc, audio: wantMic })
-      .catch(function (e) { if (wantMic) return gum({ video: vc, audio: false }); throw e; })
-      .catch(function () { return gum({ video: true, audio: false }); })
+    function vcon(exact) {
+      return { facingMode: exact ? { exact: face } : { ideal: face }, width: { ideal: cw }, height: { ideal: ch }, aspectRatio: { ideal: cw / ch }, frameRate: { ideal: 15, max: 20 } };
+    }
+    // urutan percobaan: kamera yang DIMINTA persis -> kamera yang diminta (longgar) -> kamera apa saja
+    function attempt(audio) {
+      return gum({ video: vcon(true), audio: audio })
+        .catch(function () { return gum({ video: vcon(false), audio: audio }); })
+        .catch(function () { return gum({ video: true, audio: audio }); });
+    }
+    return attempt(wantMic)
+      .catch(function (e) { if (wantMic) return attempt(false); throw e; })
       .then(function (s) {
         stream = s;
         var pv = $('pv');
@@ -135,7 +146,7 @@
 
   /* ---------- antrian upload ---------- */
   function enqueue(blob, t, dur) {
-    queue.push({ blob: blob, name: 'cctv-' + S.stamp(t) + '.webm', t: t, dur: dur, meta: null, indexed: false });
+    queue.push({ blob: blob, name: 'cctv-' + camId + '-' + S.stamp(t) + '.webm', t: t, dur: dur, meta: null, indexed: false });
     if (queue.length > MAXQ) { queue.splice(busy ? 1 : 0, 1); dropped++; }
     pump();
   }
@@ -165,7 +176,7 @@
     }
     function proxy() {
       return toB64(it.blob).then(function (b64) {
-        return S.apiPost({ action: 'upload', data: b64, n: it.name, t: it.t, s: it.blob.size, d: Math.round(it.dur / 1000), cap: cap });
+        return S.apiPost({ action: 'upload', data: b64, n: it.name, t: it.t, s: it.blob.size, d: Math.round(it.dur / 1000), cap: cap, c: camId });
       }).then(function (j) { it.meta = { mid: j.mid, fid: j.fid }; it.indexed = true; });
     }
     if (mode === 'proxy') return proxy();
@@ -186,7 +197,7 @@
     var p = it.meta ? Promise.resolve() : sendTelegram(it, cap);
     return p.then(function () {
       if (it.indexed) return;
-      return S.apiPost({ action: 'add', t: it.t, mid: it.meta.mid, fid: it.meta.fid, s: it.blob.size, d: Math.round(it.dur / 1000), n: it.name })
+      return S.apiPost({ action: 'add', t: it.t, mid: it.meta.mid, fid: it.meta.fid, s: it.blob.size, d: Math.round(it.dur / 1000), n: it.name, c: camId })
         .then(function () { it.indexed = true; });
     });
   }
@@ -242,7 +253,7 @@
   function startPeer() {
     if (typeof Peer === 'undefined' || peer) return;
     var p;
-    try { p = new Peer(S.cfg.peer, S.peerOptions()); } catch (e) { liveTxt('tidak didukung hp ini', 'warn'); return; }
+    try { p = new Peer(S.cfg.peer + '-' + camId, S.peerOptions()); } catch (e) { liveTxt('tidak didukung hp ini', 'warn'); return; }
     peer = p;
     liveTxt('menghubungkan...', 'warn');
     p.on('open', function () { updLive(); });
@@ -263,6 +274,45 @@
     p.on('close', function () { if (peer === p) recyclePeer(5000); });
   }
 
+
+  /* ---------- notifikasi ke Telegram lewat Apps Script ---------- */
+  function sendEvent(type, extra) {
+    var o = { action: 'event', type: type, cam: camId, name: camName, url: viewerUrl };
+    if (extra) { for (var k in extra) { if (extra.hasOwnProperty(k)) o[k] = extra[k]; } }
+    try { S.apiPost(o).then(function () {}, function () {}); } catch (e) {}
+  }
+
+  var batteryHooked = false;
+  function watchBattery() {
+    if (batteryHooked || !navigator.getBattery) return;
+    batteryHooked = true;
+    navigator.getBattery().then(function (bt) {
+      var sent = {}, low = false, wasCharging = bt.charging;
+      function lv() { return Math.round(bt.level * 100); }
+      function chk() {
+        if (!running) return;
+        if (bt.charging) {
+          sent = {};
+          if (low) { low = false; segMs = baseSegMs; }
+          wasCharging = true;
+          return;
+        }
+        if (wasCharging) { wasCharging = false; sendEvent('battery', { level: lv(), unplugged: true }); }
+        var ths = [5, 10, 20];
+        for (var i = 0; i < ths.length; i++) {
+          if (lv() <= ths[i]) {
+            if (!sent[ths[i]]) { for (var k = i; k < ths.length; k++) sent[ths[k]] = 1; sendEvent('battery', { level: lv() }); }
+            break;
+          }
+        }
+        if (lv() <= 10 && !low) { low = true; baseSegMs = segMs; segMs = 15000; } // potongan pendek supaya sedikit yang hilang
+      }
+      bt.addEventListener('levelchange', chk);
+      bt.addEventListener('chargingchange', chk);
+      chk();
+    }, function () {});
+  }
+
   /* ---------- layar tetap menyala ---------- */
   function requestWake() {
     try {
@@ -275,12 +325,14 @@
 
   /* ---------- mulai / berhenti ---------- */
   function saveOpts() {
-    S.lsSet('cctv_seg', $('seg').value); S.lsSet('cctv_qual', $('qual').value); S.lsSet('cctv_mic', $('mic').checked ? '1' : '0'); S.lsSet('cctv_ori', $('ori').value); S.lsSet('cctv_rat', $('rat').value);
+    S.lsSet('cctv_seg', $('seg').value); S.lsSet('cctv_qual', $('qual').value); S.lsSet('cctv_mic', $('mic').checked ? '1' : '0'); S.lsSet('cctv_ori', $('ori').value); S.lsSet('cctv_rat', $('rat').value); S.lsSet('cctv_name', $('camname').value); S.lsSet('cctv_face', $('face').value);
   }
   function loadOpts() {
     var a = S.lsGet('cctv_seg'), b = S.lsGet('cctv_qual'), c = S.lsGet('cctv_mic'), o = S.lsGet('cctv_ori');
     if (o) $('ori').value = o;
     if (S.lsGet('cctv_rat')) $('rat').value = S.lsGet('cctv_rat');
+    if (S.lsGet('cctv_name')) $('camname').value = S.lsGet('cctv_name');
+    if (S.lsGet('cctv_face')) $('face').value = S.lsGet('cctv_face');
     if (a) $('seg').value = a; if (b) $('qual').value = b; if (c) $('mic').checked = c === '1';
     $('pin').value = S.getPin();
   }
@@ -290,11 +342,12 @@
     if (!pin) { setMsg('Isi PIN dulu', 'bad'); return; }
     if (!S.hasScriptUrl()) { setMsg('config.js belum diisi URL Apps Script', 'bad'); return; }
     S.setPin(pin); saveOpts();
+    camName = ($('camname').value.replace(/^\s+|\s+$/g, '') || 'Kamera') ;
     var qq = Q[$('qual').value] || Q.normal, rat = parseFloat($('rat').value) || 1.7778;
     qual = { w: Math.round(qq.h * rat / 2) * 2, h: qq.h, vb: qq.vb, ab: qq.ab };
     var wantSeg = parseInt($('seg').value, 10) * 1000;
     var maxSeg = Math.floor(MAX_UPLOAD / ((qual.vb + qual.ab) / 8)) * 1000;
-    segMs = Math.min(wantSeg, maxSeg);
+    segMs = Math.min(wantSeg, maxSeg); baseSegMs = segMs;
     mime = pickMime();
     $('btnStart').disabled = true;
     setState('menghubungi server...', 'warn');
@@ -306,6 +359,7 @@
       $('setup').className = 'card hide';
       $('btnStop').className = 'btn red'; $('btnBlack').className = 'btn alt';
       startSegment(); startPeer(); requestWake();
+      sendEvent('start'); watchBattery();
     }).catch(function (e) {
       $('btnStart').disabled = false;
       var m = (e && e.message) || (e && e.name) || String(e);
@@ -315,6 +369,7 @@
   }
 
   function stop() {
+    sendEvent('stop');
     running = false;
     S.lsSet('cctv_auto', '0');
     clearTimeout(segTimer); clearTimeout(peerTimer);
