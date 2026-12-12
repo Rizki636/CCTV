@@ -9,6 +9,15 @@
   var peer = null, peerOpen = false, peerWait = [];
   var listTimer = null;
 
+  /* penanda "sedang mengambil data" dengan hitungan detik */
+  function ticker(el, base) {
+    var t0 = Date.now();
+    function upd() { el.textContent = '\u23F3 ' + base + ' (' + Math.round((Date.now() - t0) / 1000) + ' dtk)'; }
+    upd();
+    var id = setInterval(upd, 1000);
+    return function () { clearInterval(id); };
+  }
+
   /* ---------- login ---------- */
   function enter() {
     var pin = $('pin').value.replace(/^\s+|\s+$/g, '');
@@ -16,11 +25,13 @@
     if (!S.hasScriptUrl()) { $('gateMsg').textContent = 'config.js belum diisi URL Apps Script.'; return; }
     S.setPin(pin);
     $('btnLogin').disabled = true;
-    $('gateMsg').textContent = 'Memeriksa...';
+    var stopGate = ticker($('gateMsg'), 'Memeriksa PIN... kalau sinyal lemah ini bisa lama, tunggu saja');
     S.loadConfig().then(function () {
+      stopGate();
       S.lsSet('cctv_cfg', JSON.stringify(S.cfg));
       show();
     }).catch(function (e) {
+      stopGate();
       $('btnLogin').disabled = false;
       var cached = S.lsGet('cctv_cfg');
       if (cached && /Failed|timeout|merespon|NetworkError|Load failed/i.test(String(e.message))) {
@@ -252,8 +263,16 @@
     });
   }
 
+  var camBusy = false;
   function refreshCams() {
+    if (camBusy) return;   // jangan menumpuk permintaan kalau sinyal lambat
+    camBusy = true;
+    var note = $('camNote'), first = !$('tiles').children.length;
+    note.className = 'card';
+    var stopTick = ticker(note, 'Mengambil daftar kamera yang aktif... kalau sinyal lemah ini bisa lama, tunggu saja');
     S.apiGet({ action: 'cams' }).then(function (j) {
+      stopTick(); camBusy = false;
+      note.className = 'card hide';
       var active = {}, n = 0;
       camInfo = {};
       (j.cams || []).forEach(function (c) {
@@ -272,7 +291,17 @@
       $('hLive').textContent = n ? (n + ' kamera aktif') : 'tidak ada';
       $('hLive').className = n ? 'ok' : 'dim';
       fillCamSel(); renderList();
-    }, function () { /* sinyal jelek: biarkan tampilan lama */ });
+    }, function (e) {
+      stopTick(); camBusy = false;
+      note.className = 'card';
+      note.innerHTML = '';
+      var sp = document.createElement('span'); sp.className = 'warn';
+      sp.textContent = '\u26A0 Gagal mengambil daftar kamera (' + e.message + '). Akan dicoba lagi otomatis. ';
+      var bt = document.createElement('button'); bt.type = 'button'; bt.className = 'btn sm alt'; bt.textContent = 'Coba lagi sekarang';
+      bt.onclick = refreshCams;
+      note.appendChild(sp); note.appendChild(bt);
+      $('hLive').textContent = 'belum diketahui'; $('hLive').className = 'warn';
+    });
   }
 
   /* ---------- REKAMAN ---------- */
@@ -283,14 +312,19 @@
     if (c) { try { items = JSON.parse(c); build(); } catch (e) {} }
   }
 
+  var listBusy = false;
   function refresh(quiet) {
-    if (!quiet) $('listNote').textContent = 'Memuat daftar...';
+    if (listBusy) return;
+    listBusy = true;
+    var stopL = quiet ? function () {} : ticker($('listNote'), 'Mengambil daftar rekaman... kalau sinyal lemah ini bisa lama');
     S.apiGet({ action: 'list', limit: 600 }).then(function (j) {
+      stopL(); listBusy = false;
       items = j.items || [];   // ganti seluruh daftar, jadi yang dihapus di Sheet ikut hilang
       S.lsSet('cctv_list', JSON.stringify(items));
       build();
       $('listNote').textContent = items.length ? items.length + ' rekaman di daftar.' : 'Belum ada rekaman.';
     }, function (e) {
+      stopL(); listBusy = false;
       $('listNote').textContent = 'Gagal memuat (' + e.message + '). Menampilkan daftar terakhir yang tersimpan di hp ini.';
     });
   }
