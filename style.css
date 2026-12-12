@@ -36,3 +36,8 @@ video{width:100%;background:#000;border-radius:10px;display:block;max-height:60v
 .vw video{border-radius:0}
 .vw:fullscreen,.vw:-webkit-full-screen{display:flex;align-items:center;justify-content:center;background:#000;border-radius:0;overflow:hidden}
 .vw:fullscreen video,.vw:-webkit-full-screen video{max-height:none}
+.vw .fsx{display:none;position:absolute;right:10px;top:10px;z-index:5;width:40px;height:40px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:20px}
+.vw.pfs{position:fixed;left:0;top:0;right:0;bottom:0;width:auto;height:auto;z-index:90;border-radius:0;display:flex;align-items:center;justify-content:center;background:#000}
+.vw.pfs .fsx,.vw:fullscreen .fsx,.vw:-webkit-full-screen .fsx{display:block}
+.tile b{font-size:15px}
+.tile .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
