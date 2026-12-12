@@ -20,7 +20,7 @@
   <div id="app" class="hide">
     <div class="card">
       <div class="kv"><span>Rekaman terakhir masuk</span><b id="hLast">-</b></div>
-      <div class="kv"><span>Live</span><b id="hLive">mati</b></div>
+      <div class="kv"><span>Kamera aktif</span><b id="hLive">-</b></div>
     </div>
 
     <div class="tabs">
@@ -29,16 +29,9 @@
     </div>
 
     <div id="paneLive">
-      <div class="vw" id="lvw"><video id="lv" autoplay playsinline muted></video></div>
-      <div class="row" style="margin-top:8px">
-        <button class="btn" id="btnLive">Sambungkan</button>
-        <button class="btn alt" id="btnMute">🔇 Suara</button>
-      </div>
-      <div class="row">
-        <button class="btn alt" id="btnRotLive">⟳ Putar tampilan</button>
-        <button class="btn alt" id="btnFsLive">⛶ Layar penuh</button>
-      </div>
-      <label><input type="checkbox" id="fitCover"> Isi seluruh layar saat layar penuh (tepi gambar dipotong, tanpa pita hitam)</label>
+      <div id="tiles"></div>
+      <div class="card hide" id="noCam"><span class="note">Tidak ada kamera yang aktif sekarang. Kamera yang menyala akan muncul di sini otomatis.</span></div>
+      <label><input type="checkbox" id="fitCover" checked> Isi seluruh layar saat layar penuh (tepi gambar dipotong, tanpa pita hitam)</label>
       <p class="note">Live butuh sinyal bagus. Kalau sinyalmu lemah, pakai tab Rekaman (selisih sekitar satu potongan, biasanya 1-2 menit).</p>
     </div>
 
@@ -47,6 +40,7 @@
       <button class="btn alt sm" id="btnRotRec" style="margin-top:6px">⟳ Putar tampilan</button>
       <div class="note" id="plInfo" style="margin:6px 0">Pilih rekaman di bawah.</div>
       <div class="row">
+        <div><select id="camSel"></select></div>
         <div><select id="dateSel"></select></div>
         <div><button class="btn alt sm" id="btnRefresh" style="width:100%">↻ Muat ulang</button></div>
       </div>
