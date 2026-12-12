@@ -50,7 +50,7 @@
   S.apiGet = function (params) {
     var q = ['key=' + encodeURIComponent(S.getPin())];
     for (var k in params) { if (params.hasOwnProperty(k)) q.push(k + '=' + encodeURIComponent(params[k])); }
-    return S.timeout(fetch(C.scriptUrl + '?' + q.join('&')), 25000, 'Apps Script tidak merespon').then(checkJson);
+    return S.timeout(fetch(C.scriptUrl + '?' + q.join('&')), 45000, 'Apps Script tidak merespon').then(checkJson);
   };
 
   S.apiPost = function (obj) {
